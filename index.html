@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Word Imposter</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{
+            font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
+            background:#000;
+            color:#fff;
+            height:100vh;
+            width:100vw;
+            overflow:hidden;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .app-container{
+            width:100%;
+            height:100%;
+            max-width:540px;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:space-between;
+            text-align:center;
+            position:relative;
+            padding:2rem 1.5rem;
+            user-select:none;
+        }
+        .header{
+            width:100%;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            position:relative;
+        }
+        .title{
+            font-size:clamp(1.8rem, 6vw, 2.5rem);
+            font-weight:900;
+            letter-spacing:1px;
+            color:#0ff;
+            text-shadow:0 0 15px rgba(0,255,255,.5);
+        }
+        .top-actions{
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+        }
+        .gear-btn{
+            background:rgba(0,255,255,.1);
+            border:1px solid #0ff;
+            color:#0ff;
+            border-radius:50%;
+            width:40px;
+            height:40px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:1.2rem;
+            cursor:pointer;
+            transition:all .2s;
+        }
+        .gear-btn:hover{
+            background:rgba(0,255,255,.3);
+            transform:scale(1.05);
+        }
+        .heartbeat-display{
+            font-size:1.2rem;
+            color:#444;
+            transition:color .2s;
+        }
+        .heartbeat-display.active{
+            color:#0f0;
+            text-shadow:0 0 8px #0f0;
+        }
+
+        .main-content{
+            width:100%;
+            flex:1;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            gap:1.5rem;
+        }
+
+        .dots{
+            display:flex;
+            gap:12px;
+            margin:1rem 0;
+        }
+        .dot{
+            width:12px;
+            height:12px;
+            background:#0ff;
+            border-radius:50%;
+            animation:pulse 2s infinite ease-in-out;
+            box-shadow:0 0 10px #0ff;
+        }
+        .dot:nth-child(2){animation-delay:.3s}
+        .dot:nth-child(3){animation-delay:.6s}
+        @keyframes pulse{
+            0%,100%{opacity:.3;transform:scale(.8)}
+            50%{opacity:1;transform:scale(1.3)}
+        }
+
+        .word-card{
+            background:linear-gradient(135deg,#121b2d,#1a2744);
+            border:2px solid #0ff;
+            color:#fff;
+            padding:2.2rem 1.8rem;
+            border-radius:1.25rem;
+            width:100%;
+            box-shadow:0 0 25px rgba(0,255,255,.35);
+            transition:transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+            cursor:pointer;
+            position:relative;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            min-height:220px;
+        }
+        .word-card:active{
+            transform:scale(.98);
+        }
+        .word-card.imposter{
+            background:linear-gradient(135deg,#2e1038,#591439);
+            border-color:#f0f;
+            box-shadow:0 0 25px rgba(255,0,255,.4);
+        }
+        .word-card.starter{
+            border-color:#0f0;
+            box-shadow:0 0 25px rgba(0,255,0,.4);
+        }
+        .word-card.hidden .card-content{
+            filter:blur(18px);
+            opacity:0.05;
+        }
+        .hidden-hint{
+            position:absolute;
+            font-size:1.1rem;
+            font-weight:700;
+            letter-spacing:1px;
+            color:#0ff;
+            opacity:0;
+            pointer-events:none;
+            transition:opacity .2s;
+            text-transform:uppercase;
+        }
+        .word-card.hidden .hidden-hint{
+            opacity:1;
+        }
+
+        .turn-indicator{
+            font-size:.9rem;
+            color:#0f0;
+            margin-bottom:1rem;
+            padding:.4rem .8rem;
+            background:rgba(0,255,0,.15);
+            border:1px solid #0f0;
+            border-radius:2rem;
+            font-weight:700;
+            letter-spacing:.5px;
+            animation:glow 1.5s infinite alternate;
+        }
+        @keyframes glow{
+            from{box-shadow:0 0 5px rgba(0,255,0,.4)}
+            to{box-shadow:0 0 15px rgba(0,255,0,.8)}
+        }
+
+        .card-word-title{
+            font-size:clamp(1.8rem, 8vw, 3rem);
+            font-weight:900;
+            text-transform:uppercase;
+            letter-spacing:2px;
+            margin:0.5rem 0;
+            word-break:break-word;
+        }
+        .card-subtext{
+            font-size:.9rem;
+            color:#8be;
+            opacity:.85;
+            margin-top:.4rem;
+        }
+        .tap-prompt{
+            font-size:.8rem;
+            color:#678;
+            margin-top:.8rem;
+            letter-spacing:.5px;
+        }
+
+        .status{
+            font-size:1.05rem;
+            color:#0ff;
+            opacity:.9;
+            min-height:1.5rem;
+        }
+
+        .action-buttons{
+            width:100%;
+            display:flex;
+            flex-direction:column;
+            gap:.75rem;
+        }
+
+        .btn{
+            background:linear-gradient(45deg,#0ff,#0af);
+            color:#000;
+            border:none;
+            padding:.9rem 1.5rem;
+            border-radius:.8rem;
+            width:100%;
+            font-size:1rem;
+            font-weight:800;
+            cursor:pointer;
+            letter-spacing:.5px;
+            transition:transform .15s, box-shadow .15s;
+            box-shadow:0 4px 15px rgba(0,255,255,.3);
+        }
+        .btn:hover{
+            transform:translateY(-2px);
+            box-shadow:0 6px 20px rgba(0,255,255,.45);
+        }
+        .btn:active{
+            transform:translateY(1px);
+        }
+        .btn-start{
+            background:linear-gradient(45deg,#00ff88,#00cc66);
+            box-shadow:0 4px 15px rgba(0,255,136,.3);
+        }
+        .btn-reveal{
+            background:linear-gradient(45deg,#f0f,#a0f);
+            color:#fff;
+            box-shadow:0 4px 15px rgba(255,0,255,.3);
+        }
+        .btn-secondary{
+            background:linear-gradient(45deg,#334,#445);
+            color:#fff;
+            box-shadow:none;
+        }
+
+        .players-bar{
+            width:100%;
+            font-size:.85rem;
+            color:#789;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:.5rem;
+        }
+        .online-dot{
+            width:8px;
+            height:8px;
+            background:#0f0;
+            border-radius:50%;
+            display:inline-block;
+            box-shadow:0 0 6px #0f0;
+        }
+
+        /* Config Modal */
+        .modal{
+            position:fixed;
+            top:0;
+            left:0;
+            width:100vw;
+            height:100vh;
+            background:rgba(0,0,0,.75);
+            backdrop-filter:blur(6px);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:999;
+            padding:1rem;
+        }
+        .modal.open{
+            display:flex;
+        }
+        .modal-card{
+            background:linear-gradient(135deg,#121826,#1b253d);
+            border:2px solid #0ff;
+            border-radius:1rem;
+            width:100%;
+            max-width:380px;
+            padding:1.5rem;
+            box-shadow:0 0 30px rgba(0,255,255,.4);
+            display:flex;
+            flex-direction:column;
+            gap:1.1rem;
+            max-height:90vh;
+            overflow-y:auto;
+        }
+        .modal-card h3{
+            color:#0ff;
+            font-size:1.3rem;
+            font-weight:800;
+        }
+        .config-item{
+            display:flex;
+            flex-direction:column;
+            gap:.4rem;
+            text-align:left;
+        }
+        .config-label{
+            font-size:.85rem;
+            color:#8ce;
+            font-weight:600;
+        }
+        .config-input, .config-select{
+            width:100%;
+            padding:.6rem .8rem;
+            border:1px solid #2a3b5c;
+            border-radius:.5rem;
+            background:#0b111e;
+            color:#fff;
+            font-size:.9rem;
+        }
+        .config-input:focus, .config-select:focus{
+            outline:none;
+            border-color:#0ff;
+        }
+        .range-wrap{
+            display:flex;
+            align-items:center;
+            gap:1rem;
+        }
+        .range-wrap input{
+            flex:1;
+        }
+        .range-val{
+            color:#0ff;
+            font-weight:700;
+            min-width:24px;
+            text-align:right;
+        }
+        .checkbox-row{
+            display:flex;
+            align-items:center;
+            gap:.6rem;
+            cursor:pointer;
+        }
+        .checkbox-row input{
+            width:18px;
+            height:18px;
+            accent-color:#0ff;
+            cursor:pointer;
+        }
+
+        /* Reveal Modal */
+        .reveal-box{
+            background:#09101c;
+            border:1px solid #f0f;
+            border-radius:.75rem;
+            padding:1rem;
+            margin:.5rem 0;
+            text-align:left;
+            box-shadow:0 0 15px rgba(255,0,255,.2);
+        }
+        .reveal-row{
+            margin-bottom:.6rem;
+            font-size:.95rem;
+        }
+        .reveal-val{
+            color:#0ff;
+            font-weight:bold;
+            text-transform:uppercase;
+        }
+        .reveal-imp{
+            color:#f0f;
+            font-weight:bold;
+        }
+
+        .toast{
+            position:fixed;
+            bottom:20px;
+            background:#111;
+            border:1px solid #0ff;
+            color:#fff;
+            padding:.6rem 1.2rem;
+            border-radius:2rem;
+            font-size:.85rem;
+            box-shadow:0 0 15px rgba(0,255,255,.3);
+            opacity:0;
+            transform:translateY(20px);
+            transition:all .3s ease;
+            pointer-events:none;
+            z-index:2000;
+        }
+        .toast.show{
+            opacity:1;
+            transform:translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app">
+        <!-- Top Bar -->
+        <header class="header">
+            <h1 class="title">WORD IMPOSTER</h1>
+            <div class="top-actions">
+                <span class="heartbeat-display" id="heartbeat">♥</span>
+                <button class="gear-btn" id="gearBtn" title="Game Settings">⚙️</button>
+            </div>
+        </header>
+
+        <!-- Main Body -->
+        <main class="main-content" id="mainContent">
+            <!-- Initial Lobby View -->
+            <div id="lobbyView" style="display:flex;flex-direction:column;align-items:center;gap:1.5rem;width:100%;">
+                <div class="dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div class="status" id="lobbyStatus">Waiting for players to join...</div>
+            </div>
+
+            <!-- Active Game Card View -->
+            <div id="gameView" style="display:none;width:100%;flex-direction:column;align-items:center;gap:1rem;">
+                <div class="word-card" id="wordCard">
+                    <div class="hidden-hint">🔒 TAP TO REVEAL</div>
+                    <div class="card-content" id="cardContent">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+                <div class="tap-prompt">👆 Tap card to hide/show your word</div>
+            </div>
+        </main>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons" id="actionButtons">
+            <button class="btn btn-start" id="startBtn">🎯 START GAME</button>
+        </div>
+
+        <!-- Footer Player Count -->
+        <footer class="players-bar">
+            <span class="online-dot"></span>
+            <span id="playerCountText">1 player online</span>
+        </footer>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="configModal">
+        <div class="modal-card">
+            <h3>Game Settings</h3>
+            
+            <div class="config-item">
+                <label class="config-label">Your Nickname:</label>
+                <input type="text" class="config-input" id="nicknameInput" maxlength="15" placeholder="Player Name">
+            </div>
+
+            <div class="config-item">
+                <label class="config-label">Number of Imposters:</label>
+                <div class="range-wrap">
+                    <input type="range" id="impostersRange" min="1" max="5" value="1">
+                    <span class="range-val" id="impostersVal">1</span>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <label class="checkbox-row">
+                    <input type="checkbox" id="unknownImposterCheck" checked>
+                    <span>🎭 Unknown Imposter Mode</span>
+                </label>
+                <small style="color:#789;font-size:.75rem;">Imposters receive a different word and don't know they are imposters!</small>
+            </div>
+
+            <div class="config-item">
+                <label class="config-label">Word Category:</label>
+                <select class="config-select" id="categorySelect">
+                    <option value="all">🎲 All Categories (Mixed)</option>
+                    <option value="animals">🐾 Animals</option>
+                    <option value="food">🍕 Food & Drinks</option>
+                    <option value="objects">📦 Everyday Objects</option>
+                    <option value="nature">🌲 Nature & Weather</option>
+                    <option value="places">🏛️ Places & Buildings</option>
+                </select>
+            </div>
+
+            <button class="btn" id="saveConfigBtn">💾 Save Settings</button>
+            <button class="btn btn-secondary" id="closeConfigBtn">❌ Close</button>
+        </div>
+    </div>
+
+    <!-- Reveal Modal -->
+    <div class="modal" id="revealModal">
+        <div class="modal-card">
+            <h3 style="color:#f0f">Round Summary</h3>
+            <div class="reveal-box" id="revealDetails">
+                <!-- Injected dynamically -->
+            </div>
+            <button class="btn btn-start" id="nextRoundBtn">🔄 Play Another Round</button>
+            <button class="btn btn-secondary" id="closeRevealBtn">Close</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Audio Synthesizer
+        let audioCtx;
+        function playChime(freq1 = 600, freq2 = 900) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.setValueAtTime(freq1, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(freq2, audioCtx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            } catch(e) {}
+        }
+
+        // State
+        let deviceId = localStorage.getItem('wordImposterDeviceId');
+        if (!deviceId) {
+            deviceId = 'player_' + Math.random().toString(36).substring(2, 9);
+            localStorage.setItem('wordImposterDeviceId', deviceId);
+        }
+        let playerName = localStorage.getItem('wordImposterPlayerName') || '';
+
+        let ws = null;
+        let isCardHidden = false;
+        let lastGameData = null;
+        let onlinePlayers = [];
+        let currentConfig = {
+            imposters: 1,
+            unknownImposter: true,
+            category: 'all'
+        };
+
+        // DOM elements
+        const heartbeatEl = document.getElementById('heartbeat');
+        const gearBtn = document.getElementById('gearBtn');
+        const lobbyView = document.getElementById('lobbyView');
+        const gameView = document.getElementById('gameView');
+        const wordCard = document.getElementById('wordCard');
+        const cardContent = document.getElementById('cardContent');
+        const startBtn = document.getElementById('startBtn');
+        const actionButtons = document.getElementById('actionButtons');
+        const lobbyStatus = document.getElementById('lobbyStatus');
+        const playerCountText = document.getElementById('playerCountText');
+        
+        const configModal = document.getElementById('configModal');
+        const impostersRange = document.getElementById('impostersRange');
+        const impostersVal = document.getElementById('impostersVal');
+        const unknownImposterCheck = document.getElementById('unknownImposterCheck');
+        const categorySelect = document.getElementById('categorySelect');
+        const nicknameInput = document.getElementById('nicknameInput');
+        const saveConfigBtn = document.getElementById('saveConfigBtn');
+        const closeConfigBtn = document.getElementById('closeConfigBtn');
+
+        const revealModal = document.getElementById('revealModal');
+        const revealDetails = document.getElementById('revealDetails');
+        const nextRoundBtn = document.getElementById('nextRoundBtn');
+        const closeRevealBtn = document.getElementById('closeRevealBtn');
+        const toastEl = document.getElementById('toast');
+
+        if (playerName) nicknameInput.value = playerName;
+
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add('show');
+            setTimeout(() => toastEl.classList.remove('show'), 2500);
+        }
+
+        // WebSocket Connection
+        function connectWS() {
+            const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${proto}//${window.location.host}/ws`;
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                ws.send(JSON.stringify({
+                    type: 'join',
+                    deviceId,
+                    name: playerName || undefined
+                }));
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleMessage(data);
+                } catch(e) {
+                    console.error('Error parsing WS message:', e);
+                }
+            };
+
+            ws.onclose = () => {
+                setTimeout(connectWS, 2000);
+            };
+
+            ws.onerror = () => {
+                ws.close();
+            };
+        }
+
+        function handleMessage(data) {
+            switch (data.type) {
+                case 'joined': {
+                    if (data.config) updateConfigInputs(data.config);
+                    break;
+                }
+                case 'pong': {
+                    heartbeatEl.classList.add('active');
+                    setTimeout(() => heartbeatEl.classList.remove('active'), 250);
+                    break;
+                }
+                case 'lobby_update': {
+                    onlinePlayers = data.players || [];
+                    const count = data.playerCount || 1;
+                    playerCountText.textContent = `${count} player${count === 1 ? '' : 's'} online`;
+                    
+                    impostersRange.max = Math.max(1, count - 1);
+                    if (parseInt(impostersRange.value) > impostersRange.max) {
+                        impostersRange.value = impostersRange.max;
+                        impostersVal.textContent = impostersRange.value;
+                    }
+
+                    if (data.config) updateConfigInputs(data.config);
+
+                    if (!lastGameData) {
+                        lobbyView.style.display = 'flex';
+                        gameView.style.display = 'none';
+                        if (count < 2) {
+                            lobbyStatus.textContent = 'Invite friends or start solo test mode!';
+                        } else {
+                            lobbyStatus.textContent = `${count} players ready to play!`;
+                        }
+                        renderLobbyButtons();
+                    }
+                    break;
+                }
+                case 'game_start': {
+                    lastGameData = data;
+                    renderGameView(data);
+                    playChime(500, 850);
+                    break;
+                }
+                case 'game_reveal': {
+                    renderRevealModal(data);
+                    playChime(750, 400);
+                    break;
+                }
+            }
+        }
+
+        function updateConfigInputs(cfg) {
+            currentConfig = cfg;
+            impostersRange.value = cfg.imposters || 1;
+            impostersVal.textContent = impostersRange.value;
+            unknownImposterCheck.checked = cfg.unknownImposter !== undefined ? cfg.unknownImposter : true;
+            if (cfg.category) categorySelect.value = cfg.category;
+        }
+
+        function renderLobbyButtons() {
+            actionButtons.innerHTML = `
+                <button class="btn btn-start" onclick="triggerStartGame()">🎯 START GAME</button>
+            `;
+        }
+
+        function renderGameView(data) {
+            lobbyView.style.display = 'none';
+            gameView.style.display = 'flex';
+            isCardHidden = false;
+            wordCard.classList.remove('hidden');
+
+            const isImposter = data.isImposter;
+            const isStarter = data.isStarter;
+            
+            wordCard.className = 'word-card';
+            if (isImposter) wordCard.classList.add('imposter');
+            if (isStarter) wordCard.classList.add('starter');
+
+            let starterBadge = isStarter 
+                ? '<div class="turn-indicator">🎯 YOU START FIRST! Give the first hint</div>' 
+                : '';
+
+            let contentHtml = '';
+            if (isImposter) {
+                contentHtml = `
+                    ${starterBadge}
+                    <div style="font-size:2.2rem;margin-bottom:0.2rem">🕵️</div>
+                    <div class="card-word-title" style="color:#f0f">IMPOSTER</div>
+                    <div class="card-subtext">Blend in & deduce the secret word!</div>
+                `;
+            } else {
+                contentHtml = `
+                    ${starterBadge}
+                    <div class="card-subtext" style="text-transform:uppercase;letter-spacing:1px;font-size:0.8rem">Your Secret Word:</div>
+                    <div class="card-word-title" style="color:#0ff">${data.word}</div>
+                    <div class="card-subtext">${data.unknownMode ? 'Find who has the odd word out!' : 'Find the imposter among players!'}</div>
+                `;
+            }
+
+            cardContent.innerHTML = contentHtml;
+
+            // Update action buttons for active game
+            actionButtons.innerHTML = `
+                <button class="btn btn-reveal" onclick="triggerReveal()">👀 Reveal Imposters</button>
+                <button class="btn btn-secondary" onclick="triggerStartGame()">🔄 Next Round</button>
+            `;
+        }
+
+        function renderRevealModal(data) {
+            let imposterNames = data.imposters.map(id => {
+                const found = onlinePlayers.find(p => p.id === id);
+                return found ? found.name : id.substring(0, 8);
+            }).join(', ');
+
+            let starterPlayer = onlinePlayers.find(p => p.id === data.starter);
+            let starterName = starterPlayer ? starterPlayer.name : data.starter.substring(0, 8);
+
+            let html = `
+                <div class="reveal-row">
+                    <div>Main Secret Word:</div>
+                    <div class="reveal-val" style="font-size:1.4rem;color:#0ff">${data.word}</div>
+                </div>
+            `;
+
+            if (data.unknownImposter && data.imposterWord) {
+                html += `
+                    <div class="reveal-row">
+                        <div>Imposter Secret Word:</div>
+                        <div class="reveal-val" style="font-size:1.4rem;color:#f0f">${data.imposterWord}</div>
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="reveal-row">
+                    <div>Imposter(s):</div>
+                    <div class="reveal-imp">${imposterNames || 'None'}</div>
+                </div>
+                <div class="reveal-row">
+                    <div>Starter:</div>
+                    <div class="reveal-val" style="color:#0f0">${starterName}</div>
+                </div>
+            `;
+
+            revealDetails.innerHTML = html;
+            revealModal.classList.add('open');
+        }
+
+        // Actions
+        window.triggerStartGame = function() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                revealModal.classList.remove('open');
+                ws.send(JSON.stringify({ type: 'startGame' }));
+            }
+        };
+
+        window.triggerReveal = function() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'revealGame' }));
+            }
+        };
+
+        // Card Toggle Hide/Show
+        wordCard.addEventListener('click', () => {
+            isCardHidden = !isCardHidden;
+            wordCard.classList.toggle('hidden', isCardHidden);
+            playChime(isCardHidden ? 400 : 700, isCardHidden ? 300 : 850);
+        });
+
+        // Config Modal Events
+        gearBtn.addEventListener('click', () => {
+            configModal.classList.add('open');
+        });
+
+        closeConfigBtn.addEventListener('click', () => {
+            configModal.classList.remove('open');
+        });
+
+        impostersRange.addEventListener('input', () => {
+            impostersVal.textContent = impostersRange.value;
+        });
+
+        saveConfigBtn.addEventListener('click', () => {
+            playerName = nicknameInput.value.trim();
+            if (playerName) localStorage.setItem('wordImposterPlayerName', playerName);
+
+            const newConfig = {
+                imposters: parseInt(impostersRange.value, 10),
+                unknownImposter: unknownImposterCheck.checked,
+                category: categorySelect.value
+            };
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'updateConfig',
+                    config: newConfig
+                }));
+            }
+
+            configModal.classList.remove('open');
+            showToast('Settings saved successfully!');
+        });
+
+        closeRevealBtn.addEventListener('click', () => {
+            revealModal.classList.remove('open');
+        });
+
+        nextRoundBtn.addEventListener('click', () => {
+            revealModal.classList.remove('open');
+            triggerStartGame();
+        });
+
+        // Periodic Ping Heartbeat
+        setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'ping' }));
+            }
+        }, 4000);
+
+        // Long press for settings support as backup
+        let longPressTimer;
+        document.body.addEventListener('touchstart', (e) => {
+            if (e.target.closest('.modal') || e.target.closest('button')) return;
+            longPressTimer = setTimeout(() => {
+                configModal.classList.add('open');
+            }, 1000);
+        });
+        document.body.addEventListener('touchend', () => clearTimeout(longPressTimer));
+        document.body.addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+        // Connect on launch
+        connectWS();
+    </script>
+</body>
+</html>

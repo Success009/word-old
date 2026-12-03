@@ -1,0 +1,12 @@
+{
+  "name": "word-imposter",
+  "version": "1.0.0",
+  "description": "Word Imposter multiplayer party game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
